@@ -8,6 +8,8 @@ coverage/
 .env
 .env.*
 !.env.example
+# Configuración de desarrollo (solo URL pública de la API, sin secretos)
+!.env.development
 
 # Editores y sistema
 .vscode/

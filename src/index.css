@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+/*
+ * Tema PaperControl — tokens de diseño.
+ * Tailwind v4 genera utilidades a partir de estas variables:
+ * bg-primary, text-muted, border-primary-soft, etc.
+ */
+@theme {
+  --color-primary: #8042eb;
+  --color-primary-dark: #6635bc;
+  --color-primary-soft: #f0e6fd;
+
+  --color-bg: #f7f7fb;
+  --color-surface: #ffffff;
+  --color-text: #1f2937;
+  --color-muted: #6b7280;
+
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
