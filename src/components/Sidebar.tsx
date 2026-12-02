@@ -12,7 +12,7 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
   { label: 'Inicio', to: '/', icon: <HomeIcon /> },
   { label: 'Productos', to: '/productos', icon: <BoxIcon /> },
-  { label: 'Inventario', icon: <LayersIcon />, disabled: true },
+  { label: 'Inventario', to: '/inventario', icon: <LayersIcon /> },
   { label: 'Pedidos', icon: <ReceiptIcon />, disabled: true },
   { label: 'Reportes', icon: <ChartIcon />, disabled: true },
 ]

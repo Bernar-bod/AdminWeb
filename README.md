@@ -27,15 +27,19 @@ Copiar `.env.example` a `.env.development` (o `.env`) y ajustar la URL de la API
 VITE_API_URL=http://localhost:8000/api/v1
 ```
 
-## Estado (Día 1)
+## Estado (Día 2)
 
-Esqueleto visual y base técnica:
-
-- Login contra `POST /auth/login`, con manejo de error de red ("No se pudo conectar con el servidor").
-- Layout con sidebar, topbar y rutas protegidas.
-- Dashboard con datos de ejemplo (se conectarán en el Día 4).
-- Productos: vista vacía; alta de productos disponible en el Día 4.
-- Inventario, pedidos y reportes marcados como "Próximamente".
+- Login real contra `POST /auth/login`; solo administrador y vendedor pueden
+  usar el panel (CA-02). Una cuenta de cliente es rechazada.
+- Sesión en `localStorage` con token, nombre y rol; el topbar muestra el usuario
+  y su rol.
+- Dashboard conectado a la API: productos, unidades, valor del inventario y
+  alertas de stock mínimo (CA-06).
+- Productos: tabla real con búsqueda y filtro por categoría (CA-03); alta,
+  edición y baja lógica solo para administrador (CA-04).
+- Inventario: existencias, valor por producto y ajustes de entrada/salida/
+  conteo físico, con registro en el kardex (RF-07, RF-09, RF-10).
+- Pedidos y reportes quedan para las siguientes fases.
 
 ## Marca
 

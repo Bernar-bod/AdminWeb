@@ -1,5 +1,13 @@
+import { useEffect, useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import { getUser, getRoleLabel } from '../lib/auth'
+import {
+  fetchInventorySummary,
+  fetchStockAlerts,
+  formatMoney,
+  type InventoryItem,
+  type InventorySummary,
+} from '../lib/products'
 
 type SummaryCard = {
   label: string
@@ -8,16 +16,59 @@ type SummaryCard = {
   tone?: 'default' | 'warning'
 }
 
-const SUMMARY: SummaryCard[] = [
-  { label: 'Productos', value: '128', hint: 'Artículos en catálogo' },
-  { label: 'Stock bajo', value: '7', hint: 'Requieren reposición', tone: 'warning' },
-  { label: 'Pedidos pendientes', value: '12', hint: 'Por atender' },
-  { label: 'Por cobrar', value: '$12,450.00', hint: 'Saldo pendiente' },
-]
-
 export default function DashboardPage() {
+  const [resumen, setResumen] = useState<InventorySummary | null>(null)
+  const [alertas, setAlertas] = useState<InventoryItem[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [recarga, setRecarga] = useState(0)
+
   const nombre = getUser()?.nombre
   const saludo = nombre ? `Hola, ${nombre}.` : 'Bienvenido.'
+
+  useEffect(() => {
+    let activo = true
+    setError(null)
+
+    Promise.all([fetchInventorySummary(), fetchStockAlerts()])
+      .then(([totales, listaAlertas]) => {
+        if (!activo) return
+        setResumen(totales)
+        setAlertas(listaAlertas)
+      })
+      .catch(() => {
+        if (activo) {
+          setError('No se pudieron cargar los indicadores. Verifica la conexión con la API.')
+        }
+      })
+
+    return () => {
+      activo = false
+    }
+  }, [recarga])
+
+  const tarjetas: SummaryCard[] = [
+    {
+      label: 'Productos',
+      value: resumen ? String(resumen.total_productos) : '—',
+      hint: 'Artículos activos en catálogo',
+    },
+    {
+      label: 'Stock bajo',
+      value: resumen ? String(resumen.productos_bajo_stock) : '—',
+      hint: 'Requieren reposición',
+      tone: resumen && resumen.productos_bajo_stock > 0 ? 'warning' : 'default',
+    },
+    {
+      label: 'Unidades',
+      value: resumen ? String(resumen.unidades) : '—',
+      hint: 'Existencias totales',
+    },
+    {
+      label: 'Valor del inventario',
+      value: resumen ? formatMoney(resumen.valor_total) : '—',
+      hint: 'Precio de venta × stock',
+    },
+  ]
 
   return (
     <div className="space-y-8">
@@ -26,18 +77,24 @@ export default function DashboardPage() {
         description={`${saludo} Sesión iniciada como ${getRoleLabel().toLowerCase()}.`}
       />
 
-      <div
-        role="status"
-        className="flex items-start gap-3 rounded-xl border border-warning/20 bg-warning/5 px-4 py-3 text-sm text-warning"
-      >
-        <span aria-hidden="true" className="mt-0.5 font-semibold">
-          !
-        </span>
-        <p>Datos de ejemplo — se conectarán en el Día 4</p>
-      </div>
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-lg border border-danger/20 bg-danger/5 px-3 py-2 text-sm text-danger"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => setRecarga((valor) => valor + 1)}
+            className="shrink-0 font-medium underline"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
 
       <section aria-label="Resumen de la librería" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {SUMMARY.map((card) => (
+        {tarjetas.map((card) => (
           <article key={card.label} className="rounded-xl border border-black/5 bg-surface p-6 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-medium text-muted">{card.label}</p>
@@ -55,11 +112,43 @@ export default function DashboardPage() {
       </section>
 
       <section className="rounded-xl border border-black/5 bg-surface p-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-text">Alertas de stock mínimo</h2>
+          <span className="text-xs text-muted">
+            {alertas.length === 0 ? 'Sin alertas' : `${alertas.length} producto(s)`}
+          </span>
+        </div>
+
+        {alertas.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">
+            Todos los productos están por encima de su stock mínimo.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-black/5">
+            {alertas.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-4 py-3 text-sm">
+                <div>
+                  <p className="font-medium text-text">{item.nombre}</p>
+                  <p className="font-mono text-xs text-muted">{item.codigo}</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-semibold text-warning">
+                    {item.stock} / mínimo {item.stock_minimo}
+                  </p>
+                  <p className="text-xs text-muted">{item.categoria}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="rounded-xl border border-black/5 bg-surface p-6">
         <h2 className="text-base font-semibold text-text">Alcance de este panel</h2>
         <ul className="mt-3 space-y-2 text-sm text-muted">
-          <li>Catálogo y productos: disponible en el Día 1 como vista inicial.</li>
-          <li>Inventario, pedidos y reportes: se habilitarán en los próximos días.</li>
-          <li>La conexión con la API se habilitará en el Día 4.</li>
+          <li>Catálogo e inventario: conectados a la API con datos reales.</li>
+          <li>Pedidos y reportes: se habilitarán en los próximos días.</li>
+          <li>Los movimientos de stock quedan registrados en el kardex.</li>
         </ul>
       </section>
     </div>

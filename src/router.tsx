@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router
 import AppLayout from './components/AppLayout'
 import { clearSession, isAuthenticated, isStaff } from './lib/auth'
 import DashboardPage from './pages/DashboardPage'
+import InventoryPage from './pages/InventoryPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ProductsPage from './pages/ProductsPage'
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <DashboardPage /> },
           { path: 'productos', element: <ProductsPage /> },
+          { path: 'inventario', element: <InventoryPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

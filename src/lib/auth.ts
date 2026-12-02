@@ -89,6 +89,11 @@ export function isStaff(): boolean {
   return user.rol === 'administrador' || user.rol === 'vendedor'
 }
 
+/** El catálogo solo lo modifica el administrador (RF-06). */
+export function isAdmin(): boolean {
+  return getUser()?.rol === 'administrador'
+}
+
 export function saveSession(token: string, user?: AdminUser | null) {
   safeSet(TOKEN_KEY, token)
 
