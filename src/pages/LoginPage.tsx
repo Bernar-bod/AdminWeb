@@ -2,7 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { isAxiosError } from 'axios'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BrandLogo from '../components/BrandLogo'
-import { isAuthenticated, saveSession } from '../lib/auth'
+import {
+  isAuthenticated,
+  isStaff,
+  saveSession,
+  type AdminUser,
+} from '../lib/auth'
 import { http } from '../lib/http'
 
 type LoginLocationState = {
@@ -13,9 +18,12 @@ interface LoginResponse {
   access_token?: string
   token?: string
   user?: {
+    id?: number
+    nombre?: string
     full_name?: string
     name?: string
     email?: string
+    rol?: string
   }
 }
 
@@ -30,7 +38,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (isAuthenticated()) {
+    if (isAuthenticated() && isStaff()) {
       navigate('/', { replace: true })
     }
   }, [navigate])
@@ -54,10 +62,24 @@ export default function LoginPage() {
         return
       }
 
-      const adminName =
-        data?.user?.full_name ?? data?.user?.name ?? data?.user?.email?.split('@')[0] ?? email.split('@')[0]
+      if (data?.user?.rol === 'cliente') {
+        setError('Esta cuenta es de cliente. El panel es solo para administradores y vendedores.')
+        return
+      }
 
-      saveSession(token, adminName)
+      const user: AdminUser = {
+        id: data?.user?.id,
+        nombre:
+          data?.user?.nombre ??
+          data?.user?.full_name ??
+          data?.user?.name ??
+          data?.user?.email?.split('@')[0] ??
+          email.split('@')[0],
+        email: data?.user?.email ?? email.trim(),
+        rol: data?.user?.rol,
+      }
+
+      saveSession(token, user)
       navigate(returnTo, { replace: true })
     } catch (err) {
       if (!isAxiosError(err)) {
@@ -94,7 +116,9 @@ export default function LoginPage() {
 
         <div className="rounded-xl border border-black/5 bg-surface p-6 shadow-sm sm:p-8">
           <h1 className="text-xl font-semibold tracking-tight text-text">Iniciar sesión</h1>
-          <p className="mt-1 text-sm text-muted">Accede con tu cuenta de administrador.</p>
+          <p className="mt-1 text-sm text-muted">
+            Accede con tu cuenta de administrador o vendedor.
+          </p>
 
           {error && (
             <div

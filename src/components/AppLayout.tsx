@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { clearSession, getAdminName } from '../lib/auth'
+import { clearSession, getAdminName, getRoleLabel, getUser } from '../lib/auth'
 import Sidebar from './Sidebar'
 
 export default function AppLayout() {
@@ -8,7 +8,9 @@ export default function AppLayout() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  const adminName = getAdminName() ?? 'Administrador'
+  const user = getUser()
+  const adminName = user?.nombre ?? getAdminName() ?? 'Administrador'
+  const roleLabel = getRoleLabel()
   const initial = adminName.trim().charAt(0).toUpperCase() || 'A'
 
   // Cierra el menú móvil al cambiar de ruta.
@@ -47,6 +49,9 @@ export default function AppLayout() {
                 {initial}
               </span>
               <span className="hidden text-sm font-medium text-text sm:inline">{adminName}</span>
+              <span className="hidden rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary-dark sm:inline">
+                {roleLabel}
+              </span>
             </div>
 
             <button

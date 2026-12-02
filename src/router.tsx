@@ -1,16 +1,20 @@
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom'
 import AppLayout from './components/AppLayout'
-import { isAuthenticated } from './lib/auth'
+import { clearSession, isAuthenticated, isStaff } from './lib/auth'
 import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ProductsPage from './pages/ProductsPage'
 
-/** Envuelve las rutas privadas: sin token redirige a /login guardando el destino. */
+/** Envuelve las rutas privadas: sin sesión válida redirige a /login. */
 function ProtectedRoute() {
   const location = useLocation()
 
-  if (!isAuthenticated()) {
+  if (!isAuthenticated() || !isStaff()) {
+    // Una cuenta de cliente no debe conservar una sesión en el panel.
+    if (isAuthenticated()) {
+      clearSession()
+    }
     const returnTo = `${location.pathname}${location.search}`
     return <Navigate to="/login" replace state={{ returnTo }} />
   }

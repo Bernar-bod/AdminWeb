@@ -1,10 +1,17 @@
 /**
- * Sesión del administrador.
- * Por ahora se guarda en localStorage; en días posteriores se reemplazará
- * por una estrategia de sesión validada contra la API.
+ * Sesión del panel administrativo.
+ * Guarda el token y los datos del usuario en localStorage.
  */
 
+export type AdminUser = {
+  id?: number
+  nombre?: string
+  email?: string
+  rol?: string
+}
+
 const TOKEN_KEY = 'access_token'
+const USER_KEY = 'admin_user'
 const ADMIN_NAME_KEY = 'admin_name'
 
 function safeGet(key: string): string | null {
@@ -36,22 +43,65 @@ export function getToken(): string | null {
   return safeGet(TOKEN_KEY)
 }
 
+export function getUser(): AdminUser | null {
+  const raw = safeGet(USER_KEY)
+  if (!raw) return null
+
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    return parsed as AdminUser
+  } catch {
+    return null
+  }
+}
+
 export function getAdminName(): string | null {
+  const user = getUser()
+  const nombre = user?.nombre?.trim()
+  if (nombre) return nombre
   return safeGet(ADMIN_NAME_KEY)
+}
+
+export function getRoleLabel(): string {
+  switch (getUser()?.rol) {
+    case 'administrador':
+      return 'Administrador'
+    case 'vendedor':
+      return 'Vendedor'
+    case 'cliente':
+      return 'Cliente'
+    default:
+      return 'Usuario'
+  }
 }
 
 export function isAuthenticated(): boolean {
   return Boolean(getToken())
 }
 
-export function saveSession(token: string, adminName?: string | null) {
+/** Solo administrador y vendedor pueden usar el panel (CA-02). */
+export function isStaff(): boolean {
+  const user = getUser()
+  // Sesiones antiguas sin datos de usuario se dejan pasar; la API sigue
+  // rechazando cualquier acción sin permisos.
+  if (!user) return true
+  return user.rol === 'administrador' || user.rol === 'vendedor'
+}
+
+export function saveSession(token: string, user?: AdminUser | null) {
   safeSet(TOKEN_KEY, token)
-  if (adminName?.trim()) {
-    safeSet(ADMIN_NAME_KEY, adminName.trim())
+
+  if (user) {
+    safeSet(USER_KEY, JSON.stringify(user))
+    if (user.nombre?.trim()) {
+      safeSet(ADMIN_NAME_KEY, user.nombre.trim())
+    }
   }
 }
 
 export function clearSession() {
   safeRemove(TOKEN_KEY)
+  safeRemove(USER_KEY)
   safeRemove(ADMIN_NAME_KEY)
 }

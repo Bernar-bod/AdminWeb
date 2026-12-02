@@ -1,4 +1,5 @@
 import PageHeader from '../components/PageHeader'
+import { getUser, getRoleLabel } from '../lib/auth'
 
 type SummaryCard = {
   label: string
@@ -15,11 +16,14 @@ const SUMMARY: SummaryCard[] = [
 ]
 
 export default function DashboardPage() {
+  const nombre = getUser()?.nombre
+  const saludo = nombre ? `Hola, ${nombre}.` : 'Bienvenido.'
+
   return (
     <div className="space-y-8">
       <PageHeader
         title="Resumen"
-        description="Vista general de la librería. Esta información es de referencia para el Día 1."
+        description={`${saludo} Sesión iniciada como ${getRoleLabel().toLowerCase()}.`}
       />
 
       <div

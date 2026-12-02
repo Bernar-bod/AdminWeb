@@ -91,7 +91,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
         <div className="border-t border-black/5 px-4 py-4">
           <p className="text-xs text-muted">Panel de administración</p>
-          <p className="mt-1 text-xs text-muted/70">Versión 0.1 · Día 1</p>
+          <p className="mt-1 text-xs text-muted/70">Versión 0.2 · Día 2</p>
         </div>
       </aside>
     </>
