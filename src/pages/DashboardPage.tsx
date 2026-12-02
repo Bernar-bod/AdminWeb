@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import { getUser, getRoleLabel } from '../lib/auth'
+import { fetchCashClose, fetchOrders, type CashClose } from '../lib/orders'
 import {
   fetchInventorySummary,
   fetchStockAlerts,
@@ -19,6 +20,8 @@ type SummaryCard = {
 export default function DashboardPage() {
   const [resumen, setResumen] = useState<InventorySummary | null>(null)
   const [alertas, setAlertas] = useState<InventoryItem[]>([])
+  const [pendientes, setPendientes] = useState<number | null>(null)
+  const [caja, setCaja] = useState<CashClose | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [recarga, setRecarga] = useState(0)
 
@@ -29,11 +32,18 @@ export default function DashboardPage() {
     let activo = true
     setError(null)
 
-    Promise.all([fetchInventorySummary(), fetchStockAlerts()])
-      .then(([totales, listaAlertas]) => {
+    Promise.all([
+      fetchInventorySummary(),
+      fetchStockAlerts(),
+      fetchOrders({ estado: 'pendiente' }),
+      fetchCashClose(),
+    ])
+      .then(([totales, listaAlertas, pedidosPendientes, cierre]) => {
         if (!activo) return
         setResumen(totales)
         setAlertas(listaAlertas)
+        setPendientes(pedidosPendientes.length)
+        setCaja(cierre)
       })
       .catch(() => {
         if (activo) {
@@ -68,6 +78,17 @@ export default function DashboardPage() {
       value: resumen ? formatMoney(resumen.valor_total) : '—',
       hint: 'Precio de venta × stock',
     },
+    {
+      label: 'Pedidos pendientes',
+      value: pendientes !== null ? String(pendientes) : '—',
+      hint: 'Por confirmar y descontar stock',
+      tone: pendientes && pendientes > 0 ? 'warning' : 'default',
+    },
+    {
+      label: 'Caja de hoy',
+      value: caja ? formatMoney(caja.total) : '—',
+      hint: caja ? `${caja.cantidad_pagos} pago(s) registrados` : 'Pagos del día',
+    },
   ]
 
   return (
@@ -93,7 +114,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <section aria-label="Resumen de la librería" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Resumen de la librería" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {tarjetas.map((card) => (
           <article key={card.label} className="rounded-xl border border-black/5 bg-surface p-6 shadow-sm">
             <div className="flex items-center justify-between gap-2">
@@ -147,7 +168,9 @@ export default function DashboardPage() {
         <h2 className="text-base font-semibold text-text">Alcance de este panel</h2>
         <ul className="mt-3 space-y-2 text-sm text-muted">
           <li>Catálogo e inventario: conectados a la API con datos reales.</li>
-          <li>Pedidos y reportes: se habilitarán en los próximos días.</li>
+          <li>Pedidos: confirmación con descuento de stock, estados y pagos/abonos.</li>
+          <li>Caja: totales del día por método de pago.</li>
+          <li>Reportes: se habilitarán en los próximos días.</li>
           <li>Los movimientos de stock quedan registrados en el kardex.</li>
         </ul>
       </section>

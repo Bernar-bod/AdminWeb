@@ -5,6 +5,7 @@ import DashboardPage from './pages/DashboardPage'
 import InventoryPage from './pages/InventoryPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
+import OrdersPage from './pages/OrdersPage'
 import ProductsPage from './pages/ProductsPage'
 
 /** Envuelve las rutas privadas: sin sesión válida redirige a /login. */
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
           { index: true, element: <DashboardPage /> },
           { path: 'productos', element: <ProductsPage /> },
           { path: 'inventario', element: <InventoryPage /> },
+          { path: 'pedidos', element: <OrdersPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },
