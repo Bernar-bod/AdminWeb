@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import EmptyState from '../components/EmptyState'
+import OrderCreateModal from '../components/OrderCreateModal'
 import OrderDetailModal from '../components/OrderDetailModal'
 import OrderStatusBadge from '../components/OrderStatusBadge'
 import PageHeader from '../components/PageHeader'
@@ -19,9 +20,22 @@ import {
   type OrderSummary,
 } from '../lib/orders'
 
+/** Fecha local en formato YYYY-MM-DD (sin desfase UTC). */
+function hoyLocal(): string {
+  const hoy = new Date()
+  const mes = String(hoy.getMonth() + 1).padStart(2, '0')
+  const dia = String(hoy.getDate()).padStart(2, '0')
+  return `${hoy.getFullYear()}-${mes}-${dia}`
+}
+
 export default function OrdersPage() {
   const [orders, setOrders] = useState<OrderSummary[]>([])
   const [caja, setCaja] = useState<CashClose | null>(null)
+  const [fechaCaja, setFechaCaja] = useState(hoyLocal)
+  const [porCobrar, setPorCobrar] = useState<{
+    total: number
+    cantidad: number
+  } | null>(null)
   const [estado, setEstado] = useState<OrderStatus | ''>('')
   const [soloSaldo, setSoloSaldo] = useState(false)
   const [texto, setTexto] = useState('')
@@ -34,26 +48,35 @@ export default function OrdersPage() {
   const [cargandoDetalle, setCargandoDetalle] = useState(false)
   const [pagoPara, setPagoPara] = useState<OrderDetail | null>(null)
   const [confirmando, setConfirmando] = useState<number | null>(null)
+  const [crearAbierto, setCrearAbierto] = useState(false)
 
   const recargar = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [lista, cierre] = await Promise.all([
+      const [lista, cierre, conSaldo] = await Promise.all([
         fetchOrders({
           estado: estado || undefined,
           con_saldo: soloSaldo || undefined,
         }),
-        fetchCashClose(),
+        fetchCashClose(fechaCaja || undefined),
+        fetchOrders({ con_saldo: true }),
       ])
       setOrders(lista)
       setCaja(cierre)
+      const pendientes = conSaldo.filter(
+        (pedido) => pedido.estado !== 'cancelado',
+      )
+      setPorCobrar({
+        total: pendientes.reduce((suma, pedido) => suma + Number(pedido.saldo), 0),
+        cantidad: pendientes.length,
+      })
     } catch {
       setError('No se pudieron cargar los pedidos. Verifica la conexión con la API.')
     } finally {
       setLoading(false)
     }
-  }, [estado, soloSaldo])
+  }, [estado, soloSaldo, fechaCaja])
 
   useEffect(() => {
     void recargar()
@@ -122,6 +145,18 @@ export default function OrdersPage() {
       <PageHeader
         title="Pedidos"
         description="Confirma pedidos, descuenta stock y registra pagos o abonos."
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              setAviso(null)
+              setCrearAbierto(true)
+            }}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark"
+          >
+            Nuevo pedido
+          </button>
+        }
       />
 
       {aviso && (
@@ -149,9 +184,31 @@ export default function OrdersPage() {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold text-text">Cierre de caja</h2>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          Fecha del cierre
+          <input
+            type="date"
+            value={fechaCaja}
+            max={hoyLocal()}
+            onChange={(event) => setFechaCaja(event.target.value)}
+            className="rounded-lg border border-black/10 bg-surface px-3 py-1.5 text-sm text-text focus:border-primary focus:ring-2 focus:ring-primary/25 focus:outline-none"
+          />
+        </label>
+      </div>
+
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard label="Caja de hoy" value={caja ? formatMoney(caja.total) : '—'} hint="Pagos registrados" />
-        <SummaryCard label="Pagos" value={caja ? String(caja.cantidad_pagos) : '—'} hint="Movimientos del día" />
+        <SummaryCard
+          label={fechaCaja === hoyLocal() ? 'Caja de hoy' : 'Caja del día'}
+          value={caja ? formatMoney(caja.total) : '—'}
+          hint="Pagos registrados"
+        />
+        <SummaryCard
+          label="Pagos"
+          value={caja ? String(caja.cantidad_pagos) : '—'}
+          hint="Movimientos del cierre"
+        />
         <SummaryCard
           label="Efectivo"
           value={caja ? formatMoney(caja.por_metodo.efectivo ?? '0') : '—'}
@@ -172,6 +229,30 @@ export default function OrdersPage() {
           hint="Pagos electrónicos"
         />
       </section>
+
+      {porCobrar && porCobrar.cantidad > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/20 bg-warning/5 p-4">
+          <div>
+            <p className="text-sm font-medium text-text">
+              Cuentas por cobrar: {formatMoney(porCobrar.total)}
+            </p>
+            <p className="mt-0.5 text-xs text-muted">
+              {porCobrar.cantidad} pedido(s) con saldo pendiente.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setEstado('')
+              setTexto('')
+              setSoloSaldo(true)
+            }}
+            className="rounded-lg border border-warning/30 px-3 py-2 text-sm font-medium text-warning hover:bg-warning/10"
+          >
+            Ver pedidos con saldo
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-col gap-3 rounded-xl border border-black/5 bg-surface p-4 lg:flex-row lg:items-center">
         <label htmlFor="buscar-pedido" className="sr-only">
@@ -346,6 +427,16 @@ export default function OrdersPage() {
           const pedido = pagoPara
           setPagoPara(null)
           setAviso(pedido ? `Pago registrado para el pedido #${pedido.id}.` : null)
+          void recargar()
+        }}
+      />
+
+      <OrderCreateModal
+        open={crearAbierto}
+        onClose={() => setCrearAbierto(false)}
+        onCreated={(pedido) => {
+          setCrearAbierto(false)
+          setAviso(`Pedido #${pedido.id} creado para ${pedido.cliente_nombre ?? 'el cliente'}.`)
           void recargar()
         }}
       />

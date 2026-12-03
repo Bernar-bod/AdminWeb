@@ -7,6 +7,8 @@ import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 import OrdersPage from './pages/OrdersPage'
 import ProductsPage from './pages/ProductsPage'
+import ReportsPage from './pages/ReportsPage'
+import UsersPage from './pages/UsersPage'
 
 /** Envuelve las rutas privadas: sin sesión válida redirige a /login. */
 function ProtectedRoute() {
@@ -39,6 +41,8 @@ export const router = createBrowserRouter([
           { path: 'productos', element: <ProductsPage /> },
           { path: 'inventario', element: <InventoryPage /> },
           { path: 'pedidos', element: <OrdersPage /> },
+          { path: 'reportes', element: <ReportsPage /> },
+          { path: 'usuarios', element: <UsersPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

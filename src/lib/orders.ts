@@ -62,6 +62,12 @@ export type PaymentInput = {
   referencia?: string | null
 }
 
+export type OrderCreateInput = {
+  cliente_id: number
+  items: { producto_id: number; cantidad: number }[]
+  fecha_vencimiento?: string | null
+}
+
 export const ESTADOS: { value: OrderStatus; label: string }[] = [
   { value: 'pendiente', label: 'Pendiente' },
   { value: 'confirmado', label: 'Confirmado' },
@@ -117,6 +123,25 @@ export async function fetchOrders(
   return data
 }
 
+export async function createOrder(input: OrderCreateInput): Promise<OrderDetail> {
+  const { data } = await http.post<OrderDetail>('/pedidos', {
+    cliente_id: input.cliente_id,
+    items: input.items,
+    fecha_vencimiento: input.fecha_vencimiento || null,
+  })
+  return data
+}
+
+export async function updateOrderDueDate(
+  id: number,
+  fecha_vencimiento: string | null,
+): Promise<OrderDetail> {
+  const { data } = await http.patch<OrderDetail>(`/pedidos/${id}/vencimiento`, {
+    fecha_vencimiento,
+  })
+  return data
+}
+
 export async function fetchOrder(id: number): Promise<OrderDetail> {
   const { data } = await http.get<OrderDetail>(`/pedidos/${id}`)
   return data
@@ -155,6 +180,21 @@ export async function fetchCashClose(fecha?: string): Promise<CashClose> {
 }
 
 /** Mensaje de error del backend listo para mostrar. */
+/** Descarga el comprobante PDF de un pago (RF-17). */
+export async function downloadReceipt(pagoId: number): Promise<void> {
+  const { data } = await http.get<Blob>(`/pagos/${pagoId}/comprobante`, {
+    responseType: 'blob',
+  })
+  const url = URL.createObjectURL(data)
+  const enlace = document.createElement('a')
+  enlace.href = url
+  enlace.download = `comprobante-${pagoId}.pdf`
+  document.body.appendChild(enlace)
+  enlace.click()
+  enlace.remove()
+  URL.revokeObjectURL(url)
+}
+
 export function apiErrorMessage(error: unknown, fallback: string): string {
   const detail = (
     error as { response?: { data?: { detail?: unknown } } } | undefined

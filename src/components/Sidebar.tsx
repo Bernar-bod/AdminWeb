@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
+import { getUser } from '../lib/auth'
 import BrandLogo from './BrandLogo'
 
 type NavItem = {
@@ -7,6 +8,7 @@ type NavItem = {
   to?: string
   icon: ReactNode
   disabled?: boolean
+  adminOnly?: boolean
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -14,7 +16,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Productos', to: '/productos', icon: <BoxIcon /> },
   { label: 'Inventario', to: '/inventario', icon: <LayersIcon /> },
   { label: 'Pedidos', to: '/pedidos', icon: <ReceiptIcon /> },
-  { label: 'Reportes', icon: <ChartIcon />, disabled: true },
+  { label: 'Reportes', to: '/reportes', icon: <ChartIcon /> },
+  { label: 'Usuarios', to: '/usuarios', icon: <UsersIcon />, adminOnly: true },
 ]
 
 type SidebarProps = {
@@ -23,6 +26,9 @@ type SidebarProps = {
 }
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
+  const esAdmin = getUser()?.rol === 'administrador'
+  const items = NAV_ITEMS.filter((item) => esAdmin || !item.adminOnly)
+
   return (
     <>
       {/* Fondo del menú móvil */}
@@ -55,7 +61,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           <p className="px-3 pb-2 text-xs font-medium tracking-wide text-muted uppercase">Menú</p>
 
-          {NAV_ITEMS.map((item) =>
+          {items.map((item) =>
             item.disabled || !item.to ? (
               <div
                 key={item.label}
@@ -91,7 +97,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
         <div className="border-t border-black/5 px-4 py-4">
           <p className="text-xs text-muted">Panel de administración</p>
-          <p className="mt-1 text-xs text-muted/70">Versión 0.3 · Día 3</p>
+          <p className="mt-1 text-xs text-muted/70">Versión 0.4 · Día 4</p>
         </div>
       </aside>
     </>
@@ -157,6 +163,17 @@ function ChartIcon() {
   return (
     <Icon>
       <path d="M4 20v-8M10 20V6M16 20v-5M2 20h20" />
+    </Icon>
+  )
+}
+
+function UsersIcon() {
+  return (
+    <Icon>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3.5 20a5.5 5.5 0 0 1 11 0" />
+      <path d="M16 5.5a3 3 0 0 1 0 5.5" />
+      <path d="M17.5 14.5A5 5 0 0 1 21 19.5" />
     </Icon>
   )
 }

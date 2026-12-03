@@ -170,7 +170,7 @@ export default function DashboardPage() {
           <li>Catálogo e inventario: conectados a la API con datos reales.</li>
           <li>Pedidos: confirmación con descuento de stock, estados y pagos/abonos.</li>
           <li>Caja: totales del día por método de pago.</li>
-          <li>Reportes: se habilitarán en los próximos días.</li>
+          <li>Reportes: ventas por día/semana/mes, rotación y cuentas por cobrar.</li>
           <li>Los movimientos de stock quedan registrados en el kardex.</li>
         </ul>
       </section>

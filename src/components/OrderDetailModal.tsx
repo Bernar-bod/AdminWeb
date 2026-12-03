@@ -6,6 +6,7 @@ import {
   apiErrorMessage,
   changeOrderStatus,
   confirmOrder,
+  downloadReceipt,
   formatDateTime,
   metodoLabel,
   type OrderDetail,
@@ -31,6 +32,20 @@ export default function OrderDetailModal({
 }: OrderDetailModalProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [descargando, setDescargando] = useState<number | null>(null)
+
+  async function descargarComprobante(pagoId: number) {
+    if (descargando !== null) return
+    setDescargando(pagoId)
+    setError(null)
+    try {
+      await downloadReceipt(pagoId)
+    } catch (err) {
+      setError(apiErrorMessage(err, 'No se pudo descargar el comprobante.'))
+    } finally {
+      setDescargando(null)
+    }
+  }
 
   async function ejecutar(accion: () => Promise<unknown>) {
     if (busy) return
@@ -151,7 +166,19 @@ export default function OrderDetailModal({
                         {pago.referencia ? ` · ${pago.referencia}` : ''}
                       </p>
                     </div>
-                    <p className="font-medium text-success">{formatMoney(pago.monto)}</p>
+                    <div className="flex items-center gap-3">
+                      <p className="font-medium text-success">
+                        {formatMoney(pago.monto)}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={descargando !== null}
+                        onClick={() => void descargarComprobante(pago.id)}
+                        className="rounded-lg border border-black/10 px-2.5 py-1 text-xs font-medium text-text hover:bg-bg disabled:opacity-60"
+                      >
+                        {descargando === pago.id ? 'Generando…' : 'PDF'}
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
