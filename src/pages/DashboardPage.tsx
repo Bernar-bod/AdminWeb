@@ -164,16 +164,7 @@ export default function DashboardPage() {
         )}
       </section>
 
-      <section className="rounded-xl border border-black/5 bg-surface p-6">
-        <h2 className="text-base font-semibold text-text">Alcance de este panel</h2>
-        <ul className="mt-3 space-y-2 text-sm text-muted">
-          <li>Catálogo e inventario: conectados a la API con datos reales.</li>
-          <li>Pedidos: confirmación con descuento de stock, estados y pagos/abonos.</li>
-          <li>Caja: totales del día por método de pago.</li>
-          <li>Reportes: ventas por día/semana/mes, rotación y cuentas por cobrar.</li>
-          <li>Los movimientos de stock quedan registrados en el kardex.</li>
-        </ul>
-      </section>
+
     </div>
   )
 }
